@@ -1,11 +1,21 @@
 {
   "expo": {
-    "name": "runtrack",
+    "name": "RunTrack",
     "slug": "runtrack",
     "version": "1.0.0",
+    "scheme": "runtrack",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "dark",
+    "plugins": [
+      "expo-router",
+      [
+        "expo-secure-store",
+        {
+          "configureAndroidBackup": true
+        }
+      ]
+    ],
     "ios": {
       "supportsTablet": true
     },
