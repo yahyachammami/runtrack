@@ -1,0 +1,11 @@
+# Signed-out users land on the Welcome screen and can reach both auth forms.
+appId: com.yahyachammami.runtrack.dev
+---
+- launchApp:
+    clearState: true
+- assertVisible: 'Run together, stay together'
+- tapOn: 'Create account'
+- assertVisible: 'Join RunTrack'
+- back
+- tapOn: 'Sign in'
+- assertVisible: 'Welcome back'

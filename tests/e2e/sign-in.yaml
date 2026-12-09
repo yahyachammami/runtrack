@@ -1,0 +1,23 @@
+# Login, session persistence across a restart, and sign-out.
+appId: com.yahyachammami.runtrack.dev
+---
+- launchApp:
+    clearState: true
+- tapOn: 'Sign in'
+- tapOn: 'Email'
+- inputText: ${E2E_EMAIL}
+- tapOn: 'Password'
+- inputText: ${E2E_PASSWORD}
+- hideKeyboard
+- tapOn:
+    text: 'Sign in'
+    index: 1
+- assertVisible: 'You’re in.'
+- stopApp
+- launchApp
+- assertVisible: 'You’re in.'
+- tapOn: 'Sign out'
+- tapOn:
+    text: 'Sign out'
+    index: 1
+- assertVisible: 'Run together, stay together'
