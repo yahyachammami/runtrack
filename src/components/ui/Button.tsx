@@ -5,11 +5,11 @@ import {
   Text,
   type PressableProps,
 } from 'react-native';
-import { colors, spacing } from '../../theme';
+import { colors, radius, spacing } from '../../theme';
 
 type ButtonProps = PressableProps & {
   label: string;
-  variant?: 'primary' | 'secondary';
+  variant?: 'primary' | 'secondary' | 'danger';
   loading?: boolean;
 };
 
@@ -29,6 +29,7 @@ export function Button({
       style={({ pressed }) => [
         styles.button,
         variant === 'secondary' && styles.secondary,
+        variant === 'danger' && styles.danger,
         pressed && styles.pressed,
         isDisabled && styles.disabled,
       ]}
@@ -42,7 +43,7 @@ export function Button({
     >
       {loading ? (
         <ActivityIndicator
-          color={variant === 'primary' ? colors.background : colors.text}
+          color={variant === 'secondary' ? colors.text : colors.background}
         />
       ) : (
         <Text
@@ -61,7 +62,7 @@ export function Button({
 const styles = StyleSheet.create({
   button: {
     minHeight: 48,
-    borderRadius: 12,
+    borderRadius: radius.md,
     backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
@@ -72,6 +73,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
+  danger: { backgroundColor: colors.danger },
   pressed: { opacity: 0.85 },
   disabled: { opacity: 0.5 },
   label: { color: colors.background, fontWeight: '700', fontSize: 16 },
