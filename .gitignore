@@ -48,3 +48,12 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# test coverage
+coverage/
+dist-ios/
+dist-android/
+
+# Supabase CLI local state
+supabase/.temp/
+supabase/.branches/
