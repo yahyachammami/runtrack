@@ -19,8 +19,8 @@ jobs:
     name: Code quality
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -37,8 +37,8 @@ jobs:
     name: Unit and component tests
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -62,14 +62,20 @@ jobs:
     name: Build validation
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      # Reports, but does not block on, new Expo patch releases: those appear
+      # upstream without any change in this repository. Update them with
+      # `npx expo install --fix` in a separate pull request.
       - name: Expo dependency compatibility
-        run: npx expo install --check
+        run: |
+          if ! npx expo install --check; then
+            echo "::warning::Some Expo packages are behind the versions this SDK expects. Run 'npx expo install --fix'."
+          fi
       - name: Resolve app config for every build variant
         run: |
           for variant in development preview production; do

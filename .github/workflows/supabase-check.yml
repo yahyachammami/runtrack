@@ -18,18 +18,21 @@ jobs:
     name: Validate migrations
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 0
 
       - name: Check migration file names
         run: |
-          bad=$(find supabase/migrations -type f ! -regex '.*/[0-9]\{14\}_[a-z0-9_]*\.sql' -print)
-          if [ -n "$bad" ]; then
-            echo "::error::Migrations must be named <14-digit timestamp>_<snake_case>.sql:"
-            echo "$bad"
-            exit 1
-          fi
+          status=0
+          for file in supabase/migrations/*; do
+            name=$(basename "$file")
+            if [[ ! "$name" =~ ^[0-9]{14}_[a-z0-9_]+\.sql$ ]]; then
+              echo "::error file=$file::Migrations must be named <14-digit timestamp>_<snake_case>.sql"
+              status=1
+            fi
+          done
+          exit $status
 
       - name: Block edits to existing migrations and unreviewed destructive changes
         if: github.event_name == 'pull_request'
@@ -56,7 +59,9 @@ jobs:
             fi
           fi
 
-      - uses: supabase/setup-cli@v1
+      - name: Set up Supabase CLI
+        id: supabase-cli
+        uses: supabase/setup-cli@v1
         with:
           version: ${{ env.SUPABASE_CLI_VERSION }}
 
@@ -70,5 +75,5 @@ jobs:
         run: supabase test db
 
       - name: Stop local Supabase
-        if: always()
+        if: always() && steps.supabase-cli.outcome == 'success'
         run: supabase stop --no-backup
