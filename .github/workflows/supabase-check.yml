@@ -1,0 +1,74 @@
+name: Supabase migrations
+
+# Called from CI. Never touches a remote Supabase project: migrations are
+# applied to a throwaway local stack only. Production migrations are applied
+# manually (see docs/DEPLOYMENT.md).
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  SUPABASE_CLI_VERSION: 3.5.0
+
+jobs:
+  migrations:
+    name: Validate migrations
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check migration file names
+        run: |
+          bad=$(find supabase/migrations -type f ! -regex '.*/[0-9]\{14\}_[a-z0-9_]*\.sql' -print)
+          if [ -n "$bad" ]; then
+            echo "::error::Migrations must be named <14-digit timestamp>_<snake_case>.sql:"
+            echo "$bad"
+            exit 1
+          fi
+
+      - name: Block edits to existing migrations and unreviewed destructive changes
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          APPROVED: ${{ contains(github.event.pull_request.labels.*.name, 'destructive-migration-approved') }}
+        run: |
+          changed=$(git diff --name-only --diff-filter=MDR "$BASE_SHA"...HEAD -- supabase/migrations)
+          if [ -n "$changed" ]; then
+            echo "::error::Existing migrations must not be edited, renamed or deleted. Add a new migration instead:"
+            echo "$changed"
+            exit 1
+          fi
+
+          added=$(git diff --name-only --diff-filter=A "$BASE_SHA"...HEAD -- supabase/migrations)
+          [ -z "$added" ] && exit 0
+          pattern='drop[[:space:]]+(table|column|schema|type|function|policy|index)|truncate|alter[[:space:]]+column[^;]*[[:space:]]type[[:space:]]|delete[[:space:]]+from'
+          if grep -Ein "$pattern" $added; then
+            if [ "$APPROVED" = "true" ]; then
+              echo "::warning::Destructive statements approved via the destructive-migration-approved label."
+            else
+              echo "::error::Destructive schema change found. Get a review and add the 'destructive-migration-approved' label."
+              exit 1
+            fi
+          fi
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: ${{ env.SUPABASE_CLI_VERSION }}
+
+      - name: Start local Supabase and apply all migrations from an empty database
+        run: supabase start
+
+      - name: Lint database functions
+        run: supabase db lint --level error --fail-on error
+
+      - name: Run pgTAP tests (schema, triggers and RLS)
+        run: supabase test db
+
+      - name: Stop local Supabase
+        if: always()
+        run: supabase stop --no-backup

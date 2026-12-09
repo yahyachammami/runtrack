@@ -1,0 +1,93 @@
+name: Release
+
+# Production release: push a tag vX.Y.Z matching the version in package.json
+# and app.json. Store submission is a separate, manually started run.
+on:
+  push:
+    tags: ['v*.*.*']
+  workflow_dispatch:
+    inputs:
+      submit_platform:
+        description: Submit the latest production build to the stores
+        type: choice
+        options: [ios, android, all]
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  validate-version:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tag must match package.json and app.json versions
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          echo "$tag" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "::error::Invalid tag $GITHUB_REF_NAME"; exit 1; }
+          pkg=$(node -p "require('./package.json').version")
+          app=$(node -p "require('./app.json').expo.version")
+          if [ "$tag" != "$pkg" ] || [ "$tag" != "$app" ]; then
+            echo "::error::Tag $tag does not match package.json ($pkg) and app.json ($app)."
+            exit 1
+          fi
+
+  ci:
+    if: github.event_name == 'push'
+    needs: validate-version
+    uses: ./.github/workflows/ci.yml
+
+  build:
+    if: github.event_name == 'push'
+    needs: ci
+    uses: ./.github/workflows/eas-build.yml
+    with:
+      profile: production
+      platform: all
+    secrets:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+
+  github-release:
+    if: github.event_name == 'push'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: eas-build-production-*
+          merge-multiple: true
+      - name: Create GitHub release with generated notes and build metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            --verify-tag \
+            --generate-notes \
+            --title "RunTrack $GITHUB_REF_NAME" \
+            eas-build.json
+
+  submit:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    # Requires approval from the "production" environment's reviewers.
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+      - name: Submit the latest production build
+        run: |
+          eas submit --profile production \
+            --platform "${{ inputs.submit_platform }}" \
+            --latest --non-interactive
