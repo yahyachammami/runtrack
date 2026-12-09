@@ -1,0 +1,5 @@
+-- Local development seed, loaded by `supabase db reset`.
+--
+-- Intentionally empty. Auth users (and therefore profiles) cannot be seeded
+-- safely with plain SQL; create local test accounts through the app or the
+-- local Supabase Studio instead. Never add real user data or GPS data here.
