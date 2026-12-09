@@ -12,6 +12,26 @@ describe('parseAuthRedirect', () => {
     ).toEqual({ accessToken: 'access', refreshToken: 'refresh' });
   });
 
+  it('accepts development and preview build schemes but not others', () => {
+    const fragment = '#access_token=access&refresh_token=refresh&type=signup';
+    for (const scheme of ['runtrack-dev', 'runtrack-preview']) {
+      expect(
+        parseAuthRedirect(
+          `${scheme}://auth-callback${fragment}`,
+          'auth-callback',
+          'signup',
+        ),
+      ).toEqual({ accessToken: 'access', refreshToken: 'refresh' });
+    }
+    expect(
+      parseAuthRedirect(
+        `evil://auth-callback${fragment}`,
+        'auth-callback',
+        'signup',
+      ),
+    ).toBeNull();
+  });
+
   it('supports Expo Go callback URLs', () => {
     expect(
       parseAuthRedirect(

@@ -1,20 +1,20 @@
-import { useState } from 'react';
-import { Controller, useForm } from 'react-hook-form';
 import * as Linking from 'expo-linking';
 import { Link } from 'expo-router';
+import { useState } from 'react';
+import { Controller, useForm } from 'react-hook-form';
 import { StyleSheet, Text } from 'react-native';
 import { Button } from '../../src/components/ui/Button';
 import { TextField } from '../../src/components/ui/TextField';
 import { AuthNotice } from '../../src/features/auth/components/AuthNotice';
 import { AuthScreen } from '../../src/features/auth/components/AuthScreen';
 import { authRepository } from '../../src/features/auth/repositories/authRepository';
-import { authErrorMessage } from '../../src/features/auth/utils/authErrorMessage';
 import {
   signUpSchema,
   type SignUpValues,
 } from '../../src/features/auth/schemas/authSchemas';
-import { colors } from '../../src/theme';
+import { authErrorMessage } from '../../src/features/auth/utils/authErrorMessage';
 import { isSupabaseConfigured } from '../../src/services/supabase/config';
+import { colors } from '../../src/theme';
 
 export default function SignUpScreen() {
   const [message, setMessage] = useState<string | null>(null);
@@ -53,6 +53,17 @@ export default function SignUpScreen() {
     }
 
     try {
+      const available = await authRepository.isUsernameAvailable(
+        parsed.data.username,
+      );
+      if (!available) {
+        setError('username', {
+          type: 'unavailable',
+          message: 'That username is already in use. Choose another one.',
+        });
+        return;
+      }
+
       const { data, error } = await authRepository.signUp(
         parsed.data,
         Linking.createURL('auth-callback'),

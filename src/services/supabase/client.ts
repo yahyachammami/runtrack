@@ -1,39 +1,43 @@
 import { createClient } from '@supabase/supabase-js';
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
-import { isSupabaseConfigured, supabaseAnonKey, supabaseUrl } from './config';
+import { createChunkedStorage } from './chunkedStorage';
+import {
+  isSupabaseConfigured,
+  supabasePublishableKey,
+  supabaseUrl,
+} from './config';
+import type { Database } from './database.types';
 
-const secureStorage = {
+const webStorage = {
   async getItem(key: string) {
-    if (Platform.OS === 'web') {
-      return typeof localStorage === 'undefined'
-        ? null
-        : localStorage.getItem(key);
-    }
-    return SecureStore.getItemAsync(key);
+    return typeof localStorage === 'undefined'
+      ? null
+      : localStorage.getItem(key);
   },
   async setItem(key: string, value: string) {
-    if (Platform.OS === 'web') {
-      if (typeof localStorage !== 'undefined') {
-        localStorage.setItem(key, value);
-      }
-      return;
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(key, value);
     }
-    await SecureStore.setItemAsync(key, value);
   },
   async removeItem(key: string) {
-    if (Platform.OS === 'web') {
-      if (typeof localStorage !== 'undefined') {
-        localStorage.removeItem(key);
-      }
-      return;
+    if (typeof localStorage !== 'undefined') {
+      localStorage.removeItem(key);
     }
-    await SecureStore.deleteItemAsync(key);
   },
 };
 
+// Sessions exceed SecureStore's 2048-byte value limit, so they are chunked.
+const nativeStorage = createChunkedStorage({
+  getItem: (key) => SecureStore.getItemAsync(key),
+  setItem: (key, value) => SecureStore.setItemAsync(key, value),
+  removeItem: (key) => SecureStore.deleteItemAsync(key),
+});
+
+const secureStorage = Platform.OS === 'web' ? webStorage : nativeStorage;
+
 export const supabase = isSupabaseConfigured
-  ? createClient(supabaseUrl!, supabaseAnonKey!, {
+  ? createClient<Database>(supabaseUrl!, supabasePublishableKey!, {
       auth: {
         storage: secureStorage,
         autoRefreshToken: true,

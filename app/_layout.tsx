@@ -1,10 +1,10 @@
-import { useEffect } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { Button, LoadingState } from '../src/components/ui';
 import { AuthProvider, useAuth } from '../src/providers/AuthProvider';
-import { Button } from '../src/components/ui/Button';
 import { colors, spacing } from '../src/theme';
 
 function AppNavigator() {
@@ -23,9 +23,8 @@ function AppNavigator() {
 
   if (isLoading) {
     return (
-      <View style={styles.centered}>
-        <ActivityIndicator color={colors.primary} size="large" />
-        <Text style={styles.muted}>Restoring your session…</Text>
+      <View style={styles.screen}>
+        <LoadingState message="Restoring your session…" />
       </View>
     );
   }
@@ -51,11 +50,12 @@ function AppNavigator() {
       <Stack.Protected guard={!session} redirectTo="/(app)/home">
         <Stack.Screen name="(auth)" />
       </Stack.Protected>
-      <Stack.Protected guard={Boolean(session)} redirectTo="/(auth)/sign-in">
+      <Stack.Protected guard={Boolean(session)} redirectTo="/(auth)/welcome">
         <Stack.Screen name="(app)" />
       </Stack.Protected>
       <Stack.Screen name="auth-callback" />
       <Stack.Screen name="reset-password" />
+      <Stack.Screen name="+not-found" />
     </Stack>
   );
 }
@@ -72,6 +72,7 @@ export default function RootLayout() {
 }
 
 const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.background },
   centered: {
     flex: 1,
     alignItems: 'center',

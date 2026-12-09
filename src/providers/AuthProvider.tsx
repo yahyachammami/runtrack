@@ -1,3 +1,4 @@
+import type { Session, User } from '@supabase/supabase-js';
 import {
   createContext,
   useContext,
@@ -7,9 +8,9 @@ import {
   useState,
   type PropsWithChildren,
 } from 'react';
-import type { Session, User } from '@supabase/supabase-js';
-import { supabase } from '../services/supabase/client';
+import { AppState, Platform } from 'react-native';
 import { authErrorMessage } from '../features/auth/utils/authErrorMessage';
+import { supabase } from '../services/supabase/client';
 
 type AuthContextValue = {
   session: Session | null;
@@ -55,6 +56,35 @@ export function AuthProvider({ children }: PropsWithChildren) {
         setIsLoading(false);
       }
     }
+  }, []);
+
+  // On native, Supabase cannot detect focus itself: refresh tokens only while
+  // the app is in the foreground, and resume immediately when it returns.
+  useEffect(() => {
+    const client = supabase;
+    if (!client || Platform.OS === 'web') {
+      return;
+    }
+
+    const syncAutoRefresh = (state: string | null | undefined) => {
+      const action =
+        state === 'active'
+          ? client.auth.startAutoRefresh()
+          : client.auth.stopAutoRefresh();
+      action.catch((error: unknown) => {
+        console.error(
+          'Unable to update Supabase token refresh:',
+          authErrorMessage(error),
+        );
+      });
+    };
+
+    syncAutoRefresh(AppState.currentState);
+    const subscription = AppState.addEventListener('change', syncAutoRefresh);
+    return () => {
+      subscription.remove();
+      void client.auth.stopAutoRefresh();
+    };
   }, []);
 
   useEffect(() => {

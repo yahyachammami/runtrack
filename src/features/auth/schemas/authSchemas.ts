@@ -3,6 +3,7 @@ import { z } from 'zod';
 export const passwordSchema = z
   .string()
   .min(8, 'Password must be at least 8 characters')
+  .regex(/[a-z]/, 'Include at least one lowercase letter')
   .regex(/[A-Z]/, 'Include at least one uppercase letter')
   .regex(/[0-9]/, 'Include at least one number');
 

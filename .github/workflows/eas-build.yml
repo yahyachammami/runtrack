@@ -1,0 +1,75 @@
+name: EAS build
+
+on:
+  push:
+    branches: [develop]
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: EAS build profile
+        type: choice
+        options: [development, preview, production]
+        default: preview
+      platform:
+        description: Platform
+        type: choice
+        options: [all, ios, android]
+        default: all
+  workflow_call:
+    inputs:
+      profile:
+        type: string
+        required: true
+      platform:
+        type: string
+        default: all
+    secrets:
+      EXPO_TOKEN:
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build ${{ inputs.profile || 'preview' }} (${{ inputs.platform || 'all' }})
+    runs-on: ubuntu-latest
+    # Each profile maps to a GitHub Environment holding only its own secrets.
+    # Configure required reviewers on "production" for manual approval.
+    environment: ${{ (inputs.profile || 'preview') == 'production' && 'production' || 'staging' }}
+    timeout-minutes: 120
+    env:
+      PROFILE: ${{ inputs.profile || 'preview' }}
+      PLATFORM: ${{ inputs.platform || 'all' }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+
+      - name: Set up EAS CLI
+        uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Run EAS build and wait for the result
+        run: |
+          eas build --profile "$PROFILE" --platform "$PLATFORM" \
+            --non-interactive --json > eas-build.json
+          node -e '
+            const builds = require("./eas-build.json");
+            for (const b of builds) console.log(`${b.platform}: ${b.status} ${b.artifacts?.buildUrl ?? ""}`);
+            if (builds.some((b) => b.status !== "FINISHED")) process.exit(1);
+          '
+
+      - name: Keep build metadata
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eas-build-${{ env.PROFILE }}-${{ github.run_id }}
+          path: eas-build.json
+          if-no-files-found: ignore
+          retention-days: 90

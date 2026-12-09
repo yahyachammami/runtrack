@@ -1,0 +1,21 @@
+# New user registration. Requires E2E_EMAIL and E2E_USERNAME to be unused.
+appId: com.yahyachammami.runtrack.dev
+env:
+  E2E_PASSWORD: ${E2E_PASSWORD}
+---
+- launchApp:
+    clearState: true
+- tapOn: 'Create account'
+- tapOn: 'Display name'
+- inputText: 'E2E Runner'
+- tapOn: 'Username'
+- inputText: ${E2E_USERNAME}
+- tapOn: 'Email'
+- inputText: ${E2E_EMAIL}
+- tapOn: 'Password'
+- inputText: ${E2E_PASSWORD}
+- hideKeyboard
+- tapOn:
+    text: 'Create account'
+    index: 1
+- assertVisible: 'Account created.*'
