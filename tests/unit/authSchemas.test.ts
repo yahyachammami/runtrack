@@ -30,6 +30,8 @@ describe('authentication schemas', () => {
       }).success,
     ).toBe(false);
     expect(passwordSchema.safeParse('StrongPass7').success).toBe(true);
+    // Matches Supabase's lower_upper_letters_digits password requirement.
+    expect(passwordSchema.safeParse('STRONGPASS7').success).toBe(false);
   });
 
   it('validates sign-in and password-recovery email input', () => {

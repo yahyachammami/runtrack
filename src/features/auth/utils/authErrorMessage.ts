@@ -41,6 +41,11 @@ export function authErrorMessage(error: unknown): string {
     case 'user_already_exists':
       return 'An account with this email already exists.';
     default:
+      // Supabase Auth masks profile-trigger failures (for example a username
+      // taken between the availability check and sign-up) as this message.
+      if (details.message === 'Database error saving new user') {
+        return 'We could not create your profile. The username may have just been taken. Choose another one and try again.';
+      }
       return details.message ?? 'Something went wrong. Please try again.';
   }
 }

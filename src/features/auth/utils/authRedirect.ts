@@ -15,7 +15,9 @@ export function parseAuthRedirect(
     return null;
   }
 
-  if (!['runtrack:', 'exp:', 'http:', 'https:'].includes(parsedUrl.protocol)) {
+  // runtrack, runtrack-dev and runtrack-preview are the build-variant schemes
+  // from app.config.ts; exp is Expo Go; http(s) is web.
+  if (!/^(runtrack(-dev|-preview)?|exp|https?):$/.test(parsedUrl.protocol)) {
     return null;
   }
 

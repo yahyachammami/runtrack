@@ -1,12 +1,12 @@
-import { useEffect, useMemo, useState } from 'react';
 import * as Linking from 'expo-linking';
 import { Link } from 'expo-router';
+import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet } from 'react-native';
 import { AuthNotice } from '../src/features/auth/components/AuthNotice';
 import { AuthScreen } from '../src/features/auth/components/AuthScreen';
+import { parseAuthRedirect } from '../src/features/auth/utils/authRedirect';
 import { supabase } from '../src/services/supabase/client';
 import { colors } from '../src/theme';
-import { parseAuthRedirect } from '../src/features/auth/utils/authRedirect';
 
 export default function AuthCallbackScreen() {
   const url = Linking.useLinkingURL();

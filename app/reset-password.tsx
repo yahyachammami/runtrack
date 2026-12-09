@@ -1,15 +1,15 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Controller, useForm } from 'react-hook-form';
 import * as Linking from 'expo-linking';
 import { Link } from 'expo-router';
+import { useEffect, useMemo, useState } from 'react';
+import { Controller, useForm } from 'react-hook-form';
 import { StyleSheet, Text } from 'react-native';
 import { Button } from '../src/components/ui/Button';
 import { TextField } from '../src/components/ui/TextField';
 import { AuthNotice } from '../src/features/auth/components/AuthNotice';
 import { AuthScreen } from '../src/features/auth/components/AuthScreen';
 import { authRepository } from '../src/features/auth/repositories/authRepository';
-import { authErrorMessage } from '../src/features/auth/utils/authErrorMessage';
 import { passwordSchema } from '../src/features/auth/schemas/authSchemas';
+import { authErrorMessage } from '../src/features/auth/utils/authErrorMessage';
 import { parseAuthRedirect } from '../src/features/auth/utils/authRedirect';
 import { supabase } from '../src/services/supabase/client';
 import { colors } from '../src/theme';
@@ -137,7 +137,7 @@ export default function ResetPasswordScreen() {
   return (
     <AuthScreen
       title="Choose a new password"
-      description="Use at least 8 characters, including an uppercase letter and a number."
+      description="Use at least 8 characters, including lowercase and uppercase letters and a number."
       footer={
         isSuccess ? (
           <Link href="/(app)/home" style={styles.link}>
