@@ -34,6 +34,16 @@ export const forgotPasswordSchema = z.object({
   email: z.string().trim().email('Enter a valid email address'),
 });
 
+export const verifyEmailSchema = z.object({
+  email: z.string().trim().email('Enter a valid email address'),
+  // Supabase sends a 6-10 digit code depending on the project's OTP length.
+  code: z
+    .string()
+    .transform((value) => value.replace(/\s/g, ''))
+    .pipe(z.string().regex(/^\d{6,10}$/, 'Enter the code from the email')),
+});
+
 export type SignInValues = z.infer<typeof signInSchema>;
 export type SignUpValues = z.infer<typeof signUpSchema>;
 export type ForgotPasswordValues = z.infer<typeof forgotPasswordSchema>;
+export type VerifyEmailValues = z.infer<typeof verifyEmailSchema>;

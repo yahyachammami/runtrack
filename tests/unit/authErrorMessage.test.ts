@@ -28,4 +28,13 @@ describe('authErrorMessage', () => {
       'Something went wrong. Please try again.',
     );
   });
+
+  it('explains expired codes and email rate limits', () => {
+    expect(authErrorMessage({ code: 'otp_expired', message: 'x' })).toMatch(
+      /expired or was already used/,
+    );
+    expect(
+      authErrorMessage({ code: 'over_email_send_rate_limit', message: 'x' }),
+    ).toBe('Too many emails were sent. Wait a minute and try again.');
+  });
 });

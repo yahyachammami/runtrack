@@ -106,6 +106,9 @@ export default function SignInScreen() {
       <Link href="/(auth)/forgot-password" style={styles.link}>
         Forgot password?
       </Link>
+      <Link href="/(auth)/verify-email" style={styles.link}>
+        Have a confirmation code?
+      </Link>
       <Button
         label="Sign in"
         loading={isSubmitting}

@@ -4,6 +4,7 @@ import {
   passwordSchema,
   signInSchema,
   signUpSchema,
+  verifyEmailSchema,
 } from '../../src/features/auth/schemas/authSchemas';
 
 describe('authentication schemas', () => {
@@ -41,5 +42,19 @@ describe('authentication schemas', () => {
     expect(
       forgotPasswordSchema.safeParse({ email: 'runner@example.com' }).success,
     ).toBe(true);
+  });
+
+  it('accepts 6-10 digit confirmation codes and strips spaces', () => {
+    expect(
+      verifyEmailSchema.parse({ email: ' a@example.com ', code: '1234 5678' }),
+    ).toEqual({ email: 'a@example.com', code: '12345678' });
+    expect(
+      verifyEmailSchema.safeParse({ email: 'a@example.com', code: '12345' })
+        .success,
+    ).toBe(false);
+    expect(
+      verifyEmailSchema.safeParse({ email: 'a@example.com', code: '12ab5678' })
+        .success,
+    ).toBe(false);
   });
 });

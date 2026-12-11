@@ -1,5 +1,5 @@
 import * as Linking from 'expo-linking';
-import { Link } from 'expo-router';
+import { Link, router } from 'expo-router';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { StyleSheet, Text } from 'react-native';
@@ -18,7 +18,6 @@ import { colors } from '../../src/theme';
 
 export default function SignUpScreen() {
   const [message, setMessage] = useState<string | null>(null);
-  const [success, setSuccess] = useState(false);
   const {
     control,
     handleSubmit,
@@ -35,7 +34,6 @@ export default function SignUpScreen() {
 
   const onSubmit = async (values: SignUpValues) => {
     setMessage(null);
-    setSuccess(false);
     const parsed = signUpSchema.safeParse(values);
     if (!parsed.success) {
       for (const issue of parsed.error.issues) {
@@ -71,10 +69,12 @@ export default function SignUpScreen() {
       if (error) {
         setMessage(authErrorMessage(error));
       } else if (!data.session) {
-        setSuccess(true);
-        setMessage(
-          'Account created. Check your email and open the confirmation link to finish signing in.',
-        );
+        // Confirm with the emailed code: it works even when the email app
+        // cannot open RunTrack or a mail scanner already used the link.
+        router.replace({
+          pathname: '/(auth)/verify-email',
+          params: { email: parsed.data.email },
+        });
       }
     } catch (error) {
       setMessage(authErrorMessage(error));
@@ -100,9 +100,7 @@ export default function SignUpScreen() {
           message="Authentication is not connected yet. Add your Supabase URL and publishable key to the local environment file."
         />
       ) : null}
-      {message ? (
-        <AuthNotice message={message} variant={success ? 'success' : 'error'} />
-      ) : null}
+      {message ? <AuthNotice message={message} variant="error" /> : null}
       <Controller
         control={control}
         name="displayName"
