@@ -30,6 +30,12 @@
     "web": {
       "favicon": "./assets/favicon.png"
     },
-    "backgroundColor": "#101B2B"
+    "backgroundColor": "#101B2B",
+    "extra": {
+      "eas": {
+        "projectId": "75b07d41-8c97-4326-ae57-412733f819f0"
+      }
+    },
+    "owner": "runtrackt"
   }
 }

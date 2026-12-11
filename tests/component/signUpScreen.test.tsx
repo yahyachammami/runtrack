@@ -1,11 +1,18 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
-import { render, screen, userEvent } from '@testing-library/react-native';
+import {
+  render,
+  screen,
+  userEvent,
+  waitFor,
+} from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 import SignUpScreen from '../../app/(auth)/sign-up';
 import { authRepository } from '../../src/features/auth/repositories/authRepository';
 
+const mockReplace = jest.fn();
 jest.mock('expo-router', () => ({
   Link: ({ children }: { children: ReactNode }) => children,
+  router: { replace: (...args: unknown[]) => mockReplace(...args) },
 }));
 jest.mock('expo-linking', () => ({
   createURL: (path: string) => `runtrack-dev://${path}`,
@@ -65,7 +72,7 @@ describe('SignUpScreen', () => {
     expect(repository.signUp).not.toHaveBeenCalled();
   });
 
-  it('signs up and asks the user to confirm their email', async () => {
+  it('signs up and opens the confirmation code screen', async () => {
     repository.isUsernameAvailable.mockResolvedValue(true);
     repository.signUp.mockResolvedValue({
       data: { user: null, session: null },
@@ -75,11 +82,12 @@ describe('SignUpScreen', () => {
 
     await fillAndSubmit('alice_01');
 
-    expect(
-      await screen.findByText(
-        /Check your email and open the confirmation link/,
-      ),
-    ).toBeOnTheScreen();
+    await waitFor(() =>
+      expect(mockReplace).toHaveBeenCalledWith({
+        pathname: '/(auth)/verify-email',
+        params: { email: 'alice@example.test' },
+      }),
+    );
     expect(repository.signUp).toHaveBeenCalledWith(
       {
         displayName: 'Alice Runner',

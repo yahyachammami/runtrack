@@ -8,6 +8,17 @@ import { parseAuthRedirect } from '../src/features/auth/utils/authRedirect';
 import { supabase } from '../src/services/supabase/client';
 import { colors } from '../src/theme';
 
+/**
+ * Confirmation links work once. A second tap, or a mail scanner opening the
+ * link first, lands here with "invalid or has expired" even though the
+ * account may already be confirmed, so point the user to sign in.
+ */
+function callbackErrorMessage(error: string) {
+  return /expired|invalid/i.test(error)
+    ? 'This link was already used or has expired. If you already confirmed your email, just sign in. If not, tap "Have a confirmation code?" on the sign-in screen.'
+    : error;
+}
+
 export default function AuthCallbackScreen() {
   const url = Linking.useLinkingURL();
   const redirect = useMemo(
@@ -81,7 +92,7 @@ export default function AuthCallbackScreen() {
     : !redirect
       ? 'This confirmation link is invalid or has expired.'
       : 'error' in redirect
-        ? redirect.error
+        ? callbackErrorMessage(redirect.error)
         : !supabase
           ? 'Supabase is not configured for this app.'
           : (currentResult?.message ?? 'Confirming your email…');
@@ -94,6 +105,10 @@ export default function AuthCallbackScreen() {
         !isError && currentResult?.message ? (
           <Link href="/(app)/home" style={styles.link}>
             Continue to RunTrack
+          </Link>
+        ) : isError ? (
+          <Link href="/(auth)/sign-in" style={styles.link}>
+            Go to sign in
           </Link>
         ) : null
       }

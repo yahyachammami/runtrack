@@ -37,7 +37,11 @@ export function authErrorMessage(error: unknown): string {
     case 'invalid_credentials':
       return 'The email or password is incorrect.';
     case 'email_not_confirmed':
-      return 'Confirm your email address before signing in.';
+      return 'Confirm your email address before signing in. Tap "Have a confirmation code?" to enter the code from the email.';
+    case 'otp_expired':
+      return 'This code or link has expired or was already used. Send a new code, or sign in if you already confirmed your email.';
+    case 'over_email_send_rate_limit':
+      return 'Too many emails were sent. Wait a minute and try again.';
     case 'user_already_exists':
       return 'An account with this email already exists.';
     default:

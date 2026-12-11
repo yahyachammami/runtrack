@@ -1,5 +1,9 @@
 import { supabase } from '../../../services/supabase/client';
-import type { SignInValues, SignUpValues } from '../schemas/authSchemas';
+import type {
+  SignInValues,
+  SignUpValues,
+  VerifyEmailValues,
+} from '../schemas/authSchemas';
 
 function requireSupabase() {
   if (!supabase) {
@@ -41,6 +45,27 @@ export const authRepository = {
           username: values.username,
         },
       },
+    });
+  },
+  /**
+   * Confirms a new account with the code from the confirmation email. Unlike
+   * the link, this does not depend on the email app opening RunTrack, and a
+   * link already opened by a mail scanner does not affect it.
+   */
+  async verifyEmailCode(values: VerifyEmailValues) {
+    const client = requireSupabase();
+    return client.auth.verifyOtp({
+      email: values.email,
+      token: values.code,
+      type: 'email',
+    });
+  },
+  async resendConfirmation(email: string, emailRedirectTo: string) {
+    const client = requireSupabase();
+    return client.auth.resend({
+      type: 'signup',
+      email,
+      options: { emailRedirectTo },
     });
   },
   async sendPasswordReset(email: string, redirectTo: string) {

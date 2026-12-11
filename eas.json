@@ -17,6 +17,9 @@
       "environment": "preview",
       "env": {
         "APP_VARIANT": "preview"
+      },
+      "android": {
+        "buildType": "apk"
       }
     },
     "production": {
