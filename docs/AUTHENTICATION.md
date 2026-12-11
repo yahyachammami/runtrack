@@ -63,11 +63,31 @@ Profile reads and updates are restricted by RLS to the authenticated owner.
 Email, user ID, and timestamps cannot be changed through the client profile
 update grant.
 
-## Password recovery and verification
+## Email confirmation
 
-Signup redirects to `auth-callback`; password reset redirects to
-`reset-password`. Both routes process Supabase's native implicit-flow tokens
-and use `setSession` before continuing. Add the exact redirect URLs shown by
-`Linking.createURL` for the target build to Supabase's Redirect URLs.
+After sign-up the app opens `verify-email`, where the user types the code from
+the confirmation email (`verifyOtp` with type `email`). On success Supabase
+returns a session and the protected routes move the user into the app. The
+screen can also send a new code, and the sign-in screen links to it for users
+who come back later.
 
-The migrations have not been applied to any remote database by this project.
+The code is the primary path because confirmation links are single-use and
+fragile on phones: the email app may not open RunTrack, and mail scanners
+(Gmail does this) open links before the user does. Either way the user's own
+tap then fails with "Email link is invalid or has expired", even though the
+account may already be confirmed. The `auth-callback` link still works when
+it opens the app first, and its error page now tells the user to sign in.
+
+The email must show the code. Each hosted project needs the template from
+`supabase/templates/confirmation.html` (the local stack uses it through
+`supabase/config.jsonc`): in the dashboard, open Authentication > Emails >
+Templates > Confirm signup, set the subject to "Confirm your RunTrack
+account" and paste the file's contents as the body.
+
+## Password recovery
+
+Password reset redirects to `reset-password`, which processes Supabase's
+native implicit-flow tokens and uses `setSession` before continuing. Add the
+exact redirect URLs shown by `Linking.createURL` for the target build to
+Supabase's Redirect URLs. This link has the same single-use weakness as the
+confirmation link; a code-based reset is a planned improvement.
